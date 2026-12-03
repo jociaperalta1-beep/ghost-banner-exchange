@@ -28,6 +28,7 @@ Kiroween 2026 entry · Category: **Resurrection** · Built with [Kiro](https://k
 ![Dashboard](docs/screenshots/dashboard.png)
 ![Banner generator](docs/screenshots/generator.png)
 ![Embed preview](docs/screenshots/embed.png)
+![The Crypt](docs/screenshots/crypt.png)
 
 ## Run it locally
 
@@ -83,7 +84,7 @@ This project was built spec-first with **Kiro** (Kiro CLI, logged in with an AWS
 - **Steering** — [`product.md`](.kiro/steering/product.md), [`tech.md`](.kiro/steering/tech.md), [`structure.md`](.kiro/steering/structure.md) (`inclusion: always`): vision and 90s-haunted aesthetic; hard constraints (static vanilla ES modules, no build, localStorage, GitHub Pages); layering rules (`src/core` has no DOM and is testable with `node --test`).
 - **Spec** — [`.kiro/specs/banner-exchange/`](.kiro/specs/banner-exchange): `requirements.md` (user stories + acceptance criteria in **EARS** notation), `design.md` (data model, ledger and rotation algorithms, error handling, testing strategy, decisions log), `tasks.md` (numbered tasks, each traced to requirements, ticked off by the agent).
 - **Agent sessions** — Kiro generated the steering and spec from our brief, then implemented the task list phase by phase (core + tests → seed → CSS → UI → settings → pages). Browser testing results were fed back *into the spec* as new requirements/tasks (landing page, live rotation, mobile nav, and a fix for an inverted credit flow), which Kiro then implemented. Commits prefixed `Kiro:` are those sessions.
-- **Hooks** — [`.kiro/hooks/`](.kiro/hooks): run the core unit tests whenever `src/core/**` is saved; review README/spec drift whenever `tasks.md` changes.
+- **Hooks** — [`.kiro/hooks/`](.kiro/hooks): run the core unit tests whenever `src/core/**` is saved; review README/spec drift whenever `tasks.md` changes. These are Kiro IDE agent hooks; during the headless Kiro CLI sessions the agent ran `npm test` itself after each phase, and the hooks fire when the repo is opened in the Kiro IDE.
 
 Human work (JC ADS): the idea and product brief, browser QA, bug reports written back into the spec, self-hosting the fonts, this README, and the demo video.
 
