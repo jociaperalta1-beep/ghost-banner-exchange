@@ -5,7 +5,7 @@
 Kiroween 2026 entry · Category: **Resurrection** · Built with [Kiro](https://kiro.dev) · by **JC ADS**
 
 - 🕸 **Live app:** https://jociaperalta1-beep.github.io/ghost-banner-exchange/
-- 🎬 **Demo video:** _link added after upload_
+- 🎬 **Demo video:** https://youtu.be/G8mT9t8VqfI
 
 ![Landing page](docs/screenshots/home.png)
 
