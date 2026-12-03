@@ -101,16 +101,14 @@ function renderForm(section) {
     writeKey(KEYS.members, members);
     writeKey(KEYS.identity, identity);
 
-    // Append 10 starter bonus ledger entries (1 × 10 = 10 credits)
+    // Append a single starter bonus ledger entry of 10 credits
     let ledger = readKey(KEYS.ledger, []);
-    for (let i = 0; i < STARTER_CREDITS; i++) {
-      ledger = appendEntry(ledger, {
-        siteId,
-        type:   'earn',
-        amount: 1,
-        reason: 'starter_bonus',
-      });
-    }
+    ledger = appendEntry(ledger, {
+      siteId,
+      type:   'earn',
+      amount: STARTER_CREDITS,
+      reason: 'starter_bonus',
+    });
     writeKey(KEYS.ledger, ledger);
 
     showToast('⚰ Welcome to the Ghost Banner Exchange! You have 10 starter credits.', 'info');

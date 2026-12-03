@@ -63,6 +63,7 @@
 
       <!-- Main navigation -->
       <nav id="main-nav" aria-label="Main navigation">
+        <a href="#home"      id="nav-home"     >🏚 Home</a>
         <a href="#dashboard" id="nav-dashboard">📊 Dashboard</a>
         <a href="#register"  id="nav-register" >📝 Register</a>
         <a href="#crypt"     id="nav-crypt"    >⚰ Crypt</a>
@@ -77,6 +78,11 @@
     <!-- Main content -->
     <main id="main-content" role="main">
 
+      <!-- Home / Landing section -->
+      <section id="home" aria-labelledby="home-heading" hidden>
+        <!-- Filled by home.js -->
+      </section>
+
       <!-- Registration section -->
       <section id="register" aria-labelledby="register-heading" hidden>
         <!-- Filled by register.js -->
@@ -84,8 +90,7 @@
 
       <!-- Dashboard section -->
       <section id="dashboard" aria-labelledby="dashboard-heading" hidden>
-        <!-- Filled by dashboard.js -->
-        <div id="banner-setup-area"></div>
+        <!-- Filled by dashboard.js — structure built by initDashboard, never replaced -->
       </section>
 
       <!-- Crypt directory section -->
@@ -124,7 +129,8 @@
 
       <p class="footer-copy">
         &copy; <span id="footer-year"></span> Ghost Banner Exchange &mdash;
-        <a href="https://kiroween.example" target="_blank" rel="noopener">Kiroween 2026</a>
+        <a href="https://kiroween.devpost.com/" target="_blank" rel="noopener">Kiroween 2026</a>
+        &mdash; by <a href="https://github.com/jociaperalta1-beep/ghost-banner-exchange" target="_blank" rel="noopener">JC ADS</a>
         &mdash; MIT License
       </p>
     </footer>
@@ -136,15 +142,13 @@
     import { seedIfEmpty }    from './assets/seed/seed.js';
     import { readKey }        from './src/lib/storage.js';
     import { KEYS }           from './src/lib/constants.js';
+    import { initHome }       from './src/ui/home.js';
     import { initRegister }   from './src/ui/register.js';
     import { initDashboard }  from './src/ui/dashboard.js';
     import { initCrypt }      from './src/ui/crypt.js';
     import { initWebring }    from './src/ui/webring.js';
     import { initSettings }   from './src/ui/settings.js';
-    import { initBannerUpload }    from './src/ui/banner-upload.js';
-    import { initBannerGenerator } from './src/ui/banner-generator.js';
-    import { initSnippet }         from './src/ui/snippet.js';
-    import { showToast }           from './src/ui/toast.js';
+    import { showToast }      from './src/ui/toast.js';
 
     // ── Footer year ──────────────────────────────────────────────────────
     document.getElementById('footer-year').textContent = new Date().getFullYear();
@@ -156,6 +160,7 @@
 
     // ── Sections ─────────────────────────────────────────────────────────
     const sections = {
+      home:      document.getElementById('home'),
       register:  document.getElementById('register'),
       dashboard: document.getElementById('dashboard'),
       crypt:     document.getElementById('crypt'),
@@ -164,6 +169,7 @@
     };
 
     const navLinks = {
+      home:      document.getElementById('nav-home'),
       register:  document.getElementById('nav-register'),
       dashboard: document.getElementById('nav-dashboard'),
       crypt:     document.getElementById('nav-crypt'),
@@ -171,76 +177,42 @@
       settings:  document.getElementById('nav-settings'),
     };
 
+    // Sections that require registration
+    const MEMBERS_ONLY = new Set(['dashboard', 'settings']);
+    // Sections that are hidden once registered (register form)
+    const GUESTS_ONLY  = new Set(['register']);
+
     function showSection(id) {
       for (const [key, el] of Object.entries(sections)) {
-        const active = key === id;
-        el.hidden = !active;
+        el.hidden = key !== id;
       }
       for (const [key, el] of Object.entries(navLinks)) {
         el.classList.toggle('active', key === id);
         el.setAttribute('aria-current', key === id ? 'page' : 'false');
       }
-      // Update URL hash without triggering another hashchange
       if (location.hash !== `#${id}`) {
         history.replaceState(null, '', `#${id}`);
       }
     }
 
-    // ── Initialise components ────────────────────────────────────────────
-    let dashboardInited  = false;
-    let cryptInited      = false;
-    let webringInited    = false;
-    let settingsInited   = false;
-    let registerInited   = false;
+    // ── Lazy init flags ───────────────────────────────────────────────────
+    let homeInited      = false;
+    let dashboardInited = false;
+    let cryptInited     = false;
+    let webringInited   = false;
+    let settingsInited  = false;
+    let registerInited  = false;
+
+    function ensureHome() {
+      if (homeInited) return;
+      homeInited = true;
+      initHome(sections.home);
+    }
 
     function ensureDashboard(identity) {
       if (dashboardInited) return;
       dashboardInited = true;
-
-      // Dashboard gets its own stats
       initDashboard(sections.dashboard, identity);
-
-      // Banner setup area (upload + generator + snippet) below the stats
-      const setupArea = document.getElementById('banner-setup-area');
-
-      // Check if member has any banners
-      function renderBannerSetup() {
-        const banners = readKey(KEYS.banners, []);
-        const mine    = banners.filter(b => b.siteId === identity.siteId);
-
-        setupArea.innerHTML = '';
-
-        if (mine.length === 0) {
-          // Show a prompt to add a banner
-          const prompt = document.createElement('div');
-          prompt.className = 'gbe-card';
-          prompt.innerHTML = `
-            <p class="pixel-text" style="font-size:0.45rem;color:var(--gbe-orange);margin-bottom:0.75rem;">
-              👻 You need a banner to participate!
-            </p>
-            <p style="font-size:16px;color:var(--gbe-gray);">
-              Upload an image or generate one below.
-            </p>
-          `;
-          setupArea.appendChild(prompt);
-        }
-
-        // Always show banner setup tools
-        const uploadDiv = document.createElement('div');
-        const genDiv    = document.createElement('div');
-        const snippetDiv = document.createElement('div');
-
-        setupArea.appendChild(uploadDiv);
-        setupArea.appendChild(genDiv);
-        setupArea.appendChild(snippetDiv);
-
-        initBannerUpload(uploadDiv, identity.siteId);
-        initBannerGenerator(genDiv, identity.siteId, identity.siteName);
-        initSnippet(snippetDiv, identity.siteId);
-      }
-
-      renderBannerSetup();
-      window.addEventListener('gbe:bannerSaved', renderBannerSetup);
     }
 
     function ensureCrypt() {
@@ -263,31 +235,33 @@
 
     // ── Navigation handler ───────────────────────────────────────────────
     function navigate(hash) {
-      const id       = hash.replace('#', '') || 'register';
+      const raw      = hash.replace('#', '').trim();
+      const id       = raw || 'home';
       const identity = readKey(KEYS.identity, null);
 
-      // Redirect to register if not registered and trying to access member-only sections
-      if (!identity && id !== 'register' && id !== 'crypt') {
-        showSection('register');
+      // Members-only sections redirect to register when not signed in
+      if (!identity && MEMBERS_ONLY.has(id)) {
         if (!registerInited) {
           registerInited = true;
           initRegister(sections.register);
         }
+        showSection('register');
         return;
       }
 
       showSection(id);
 
+      if (id === 'home')      ensureHome();
       if (id === 'dashboard' && identity) ensureDashboard(identity);
-      if (id === 'crypt')                 ensureCrypt();
-      if (id === 'webring')               ensureWebring();
-      if (id === 'settings')              ensureSettings();
+      if (id === 'crypt')     ensureCrypt();
+      if (id === 'webring')   ensureWebring();
+      if (id === 'settings')  ensureSettings();
     }
 
     window.addEventListener('hashchange', () => navigate(location.hash));
 
     // ── Handle registration event ────────────────────────────────────────
-    window.addEventListener('gbe:registered', (e) => {
+    window.addEventListener('gbe:registered', () => {
       navigate('#dashboard');
     });
 
@@ -299,13 +273,18 @@
       const hash     = location.hash || '';
 
       if (identity) {
-        const target = hash && hash !== '#register' ? hash : '#dashboard';
+        // Registered: go to requested section (or dashboard), skip register
+        const target = (hash && hash !== '#register') ? hash : '#dashboard';
         navigate(target);
       } else {
-        // Show registration
-        registerInited = true;
-        initRegister(sections.register);
-        navigate('#register');
+        // Unregistered: allow home/crypt/webring; default to home
+        const target = hash || '#home';
+        navigate(target);
+        // Pre-init register form so gbe:registered fires immediately if already registered
+        if (!registerInited) {
+          registerInited = true;
+          initRegister(sections.register);
+        }
       }
     })();
   </script>

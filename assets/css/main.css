@@ -47,6 +47,8 @@
 
 html {
   scroll-behavior: smooth;
+  min-height: 100%;
+  background-color: var(--gbe-bg);
 }
 
 body {
@@ -55,7 +57,7 @@ body {
   font-family: var(--gbe-font-body);
   font-size: 20px;
   line-height: 1.5;
-  min-height: 100vh;
+  min-height: 100%;
   overflow-x: hidden;
 }
 
@@ -328,6 +330,17 @@ section {
 .crypt-card-balance {
   font-size: 14px;
   color: var(--gbe-orange);
+}
+
+.crypt-card-visit {
+  font-size: 14px;
+  color: var(--gbe-green);
+  margin-top: auto;
+}
+
+.crypt-search {
+  margin-bottom: 1rem;
+  max-width: 400px;
 }
 
 .seed-badge {
@@ -829,10 +842,187 @@ section {
   }
 }
 
+@media (max-width: 390px) {
+  /* Nav scrolls horizontally — no wrapping, no overflow */
+  #main-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+  #main-nav::-webkit-scrollbar { display: none; }
+
+  /* 2-per-row stat tiles */
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Full-width banners keeping 468:60 ratio */
+  .crypt-card-banner,
+  .crypt-card-banner-placeholder,
+  .banner-preview-img,
+  #dashboard-banner-area img[width="468"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 468 / 60;
+  }
+
+  /* No horizontal scroll on body */
+  body { overflow-x: hidden; }
+}
+
 @media (max-width: 375px) {
   .stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ── Home / Landing ─────────────────────────────────────────────────────── */
+.home-hero {
+  text-align: center;
+  padding: 2rem 0 1.5rem;
+}
+
+.home-hero-title {
+  font-family: var(--gbe-font-heading);
+  font-size: clamp(0.8rem, 4vw, 1.4rem);
+  color: var(--gbe-orange);
+  line-height: 1.4;
+  margin-bottom: 0.75rem;
+}
+
+.home-hero-subtitle {
+  font-family: var(--gbe-font-heading);
+  font-size: clamp(0.45rem, 1.8vw, 0.65rem);
+  color: var(--gbe-green);
+  margin-bottom: 1rem;
+}
+
+.home-story {
+  font-size: 18px;
+  color: var(--gbe-gray);
+  max-width: 640px;
+  margin: 0 auto 1.5rem;
+  line-height: 1.7;
+}
+
+.home-banner-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 1.5rem 0;
+}
+
+.home-banner-frame iframe {
+  border: 1px solid var(--gbe-border);
+  display: block;
+  max-width: 100%;
+}
+
+.home-banner-caption {
+  font-size: 13px;
+  color: var(--gbe-muted);
+  font-style: italic;
+}
+
+.home-network-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+@media (max-width: 600px) {
+  .home-network-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.home-how-it-works {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 1.5rem 0;
+  counter-reset: how-steps;
+}
+
+@media (max-width: 600px) {
+  .home-how-it-works {
     grid-template-columns: 1fr;
   }
+}
+
+.how-step {
+  background: var(--gbe-surface);
+  border: 1px solid var(--gbe-border);
+  border-radius: var(--gbe-radius);
+  padding: 1rem;
+  text-align: center;
+  counter-increment: how-steps;
+}
+
+.how-step::before {
+  content: counter(how-steps);
+  display: block;
+  font-family: var(--gbe-font-heading);
+  font-size: 1.2rem;
+  color: var(--gbe-orange);
+  text-shadow: var(--gbe-glow-orange);
+  margin-bottom: 0.5rem;
+}
+
+.how-step-title {
+  font-family: var(--gbe-font-heading);
+  font-size: 0.45rem;
+  color: var(--gbe-green);
+  margin-bottom: 0.4rem;
+}
+
+.how-step-desc {
+  font-size: 15px;
+  color: var(--gbe-gray);
+}
+
+.home-cta {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 1.5rem 0;
+}
+
+.home-recently-risen {
+  margin: 1.5rem 0;
+}
+
+.recently-risen-strip {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+
+.recently-risen-banner {
+  display: block;
+  border: 1px solid var(--gbe-border);
+  cursor: pointer;
+  max-width: 234px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 468 / 60;
+  object-fit: contain;
+  background: #000;
+}
+
+.recently-risen-banner:hover,
+.recently-risen-banner:focus {
+  border-color: var(--gbe-green);
+  outline: 2px solid var(--gbe-green);
 }
 
 /* ── Skip link ──────────────────────────────────────────────────────────── */

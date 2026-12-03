@@ -215,6 +215,12 @@
       <p class="footer-netscape-badge">
         🌐 Best viewed in <strong>Netscape Navigator 3.0</strong> at 800×600 resolution
       </p>
+      <p class="footer-copy">
+        &copy; <span id="embed-footer-year"></span> Ghost Banner Exchange &mdash;
+        <a href="https://kiroween.devpost.com/" target="_blank" rel="noopener">Kiroween 2026</a>
+        &mdash; by <a href="https://github.com/jociaperalta1-beep/ghost-banner-exchange" target="_blank" rel="noopener">JC ADS</a>
+        &mdash; MIT License
+      </p>
     </footer>
   </div>
 
@@ -228,6 +234,9 @@
     import { seedIfEmpty }  from './assets/seed/seed.js';
 
     document.getElementById('embed-year').textContent = new Date().getFullYear();
+    // Also set footer year if present
+    const footerYearEl = document.getElementById('embed-footer-year');
+    if (footerYearEl) footerYearEl.textContent = new Date().getFullYear();
 
     (async () => {
       await seedIfEmpty();

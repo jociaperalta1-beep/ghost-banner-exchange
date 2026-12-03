@@ -149,3 +149,24 @@
 - **REQ-13.2** THE SYSTEM SHALL provide ARIA labels for all icon-only controls.
 - **REQ-13.3** WHILE `prefers-reduced-motion: reduce` is active, THE SYSTEM SHALL disable all CSS keyframe animations and transitions, including CRT flicker, scanline animation, and glow pulses.
 - **REQ-13.4** THE SYSTEM SHALL maintain WCAG AA contrast ratio (≥ 4.5:1) for all body text and ≥ 3:1 for large text and UI components.
+
+---
+
+### Epic 14: Landing Page
+
+**US-14** — As a first-time visitor, I want a landing page that explains the exchange and shows it working, so I can decide whether to join without having to register first.
+
+- **REQ-14.1** WHEN any visitor opens the app, THE SYSTEM SHALL display a `#home` section as the default landing view regardless of registration status, with a large glowing title "GHOST BANNER EXCHANGE", a subtitle "The 1990s banner exchange, raised from the dead.", and a brief origin story paragraph.
+- **REQ-14.2** THE SYSTEM SHALL show a live rotating network banner on the landing page (via `widget.html` iframe, rotating every 4 seconds with a fade transition, or no transition under `prefers-reduced-motion: reduce`).
+- **REQ-14.3** THE SYSTEM SHALL display four live network statistics tiles on the landing page: total members, total banners, total impressions, and total clicks, all computed from localStorage at render time.
+- **REQ-14.4** THE SYSTEM SHALL show a 3-step "How it works" section: (1) Register your site, (2) Make a 468×60 banner, (3) Paste the snippet and earn 1 credit per banner shown.
+- **REQ-14.5** THE SYSTEM SHALL show two CTA buttons on the landing page: "Raise your site from the dead" (navigates to `#register` for unregistered users, or `#dashboard` for registered users) and "Enter the Crypt" (navigates to `#crypt`).
+- **REQ-14.6** THE SYSTEM SHALL display a "Recently risen" strip of up to 4 member banners at the bottom of the landing section.
+- **REQ-14.7** WHEN the user is not registered, THE SYSTEM SHALL allow navigation to `#home`, `#crypt`, and `#webring` without requiring registration; ONLY `#dashboard` and `#settings` SHALL redirect to registration.
+- **REQ-14.8** THE SYSTEM SHALL write one single `earn` ledger entry of amount 10 (reason `"starter_bonus"`) when a user registers, instead of ten separate entries of amount 1.
+- **REQ-14.9** THE SYSTEM SHALL always render the 7-day dashboard chart with day labels and zero-height bars for days with no activity, rather than showing a tombstone empty-state.
+- **REQ-14.10** WHEN `widget.html` is loaded with `?rotate=0` in the query string, THE SYSTEM SHALL disable the automatic banner rotation timer.
+- **REQ-14.11** THE SYSTEM SHALL display a "Network activity" mini-feed on the dashboard showing the last 6 impression or click events with human-readable site names (e.g. "Pumpkin Patch Press shown on Midnight Pixel Diner").
+- **REQ-14.12** THE SYSTEM SHALL display each member's banner (clickable, recording a click event), credit balance, and a "Visit" link on Crypt cards, with a search box that filters cards by site name.
+- **REQ-14.13** AT 390px viewport width, the header navigation SHALL wrap into a horizontal scroll row; stat tiles SHALL stack two per row; banners SHALL scale to 100% width preserving the 468:60 aspect ratio; and the page SHALL have no horizontal scroll.
+- **REQ-14.14** THE SYSTEM SHALL show a "by JC ADS" credit and a GitHub link (href `https://github.com/jociaperalta1-beep/ghost-banner-exchange`) in the footer; the "Kiroween 2026" link SHALL point to `https://kiroween.devpost.com/`.

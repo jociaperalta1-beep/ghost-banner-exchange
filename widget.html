@@ -19,11 +19,36 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      position: relative;
     }
+    #widget-root a,
     #widget-root img {
       display: block;
       max-width: 100%;
       height: auto;
+      position: absolute;
+      top: 0; left: 0;
+      width: 468px;
+      height: 60px;
+      object-fit: contain;
+    }
+
+    /* Fade transition — only when motion is allowed */
+    @media (prefers-reduced-motion: no-preference) {
+      .widget-fade-out {
+        animation: widget-fade-out 0.4s ease forwards;
+      }
+      .widget-fade-in {
+        animation: widget-fade-in 0.4s ease forwards;
+      }
+      @keyframes widget-fade-out {
+        from { opacity: 1; }
+        to   { opacity: 0; }
+      }
+      @keyframes widget-fade-in {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+      }
     }
   </style>
 </head>
@@ -37,13 +62,47 @@
     import { seedIfEmpty }  from './assets/seed/seed.js';
     import { mountWidget }  from './src/ui/rotation-widget.js';
 
-    const params = new URLSearchParams(window.location.search);
-    const hostSiteId = params.get('host') || '';
+    const params  = new URLSearchParams(window.location.search);
+    const hostSiteId  = params.get('host') || '';
+    const autoRotate  = params.get('rotate') !== '0';
 
-    (async () => {
+    const root = document.getElementById('widget-root');
+
+    async function loadNext() {
       await seedIfEmpty();
-      mountWidget(document.getElementById('widget-root'), hostSiteId);
-    })();
+      mountWidget(root, hostSiteId);
+    }
+
+    // Initial load
+    await loadNext();
+
+    // Auto-rotation every 6 seconds (unless ?rotate=0)
+    if (autoRotate && hostSiteId) {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      setInterval(async () => {
+        if (reducedMotion) {
+          // No animation — just swap
+          await loadNext();
+          return;
+        }
+
+        // Fade out existing content
+        const existing = root.firstElementChild;
+        if (existing) {
+          existing.classList.add('widget-fade-out');
+          await new Promise(r => setTimeout(r, 400));
+        }
+
+        await loadNext();
+
+        // Fade in new content
+        const fresh = root.firstElementChild;
+        if (fresh) {
+          fresh.classList.add('widget-fade-in');
+        }
+      }, 6000);
+    }
   </script>
 </body>
 </html>

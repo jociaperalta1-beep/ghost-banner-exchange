@@ -135,3 +135,31 @@ Each task references the requirement numbers it satisfies. Complete tasks in ord
 
 - [ ] **T-34** Smoke-test on GitHub Pages: deploy to a `gh-pages` branch or repo root, open `index.html` and `embed.html` in Chrome and Firefox, verify no console errors, confirm the rotation widget displays a banner, confirm the embed snippet copies correctly.  
   _Refs: tech.md deployment_
+
+---
+
+## Phase 9 — Polish, bug-fixes, and new features
+
+- [x] **T-35** Fix B3: replace the 10 × amount-1 starter-bonus ledger loop in `src/ui/register.js` with a single `appendEntry` call of amount 10. Update `REQ-01.4` to match. No test changes needed (tests use `appendEntry` directly and are unaffected).  
+  _Refs: REQ-14.8_
+
+- [x] **T-36** Fix B1 + B4: refactor `src/ui/dashboard.js` so `initDashboard` only renders the stats area into a dedicated `#dashboard-stats` div (never overwrites the outer section), always renders the 7-day chart (zeros allowed), adds a "Your Banner" preview block, and adds the Network Activity mini-feed (last 6 events with site names).  
+  _Refs: REQ-07.2, REQ-07.3, REQ-14.9, REQ-14.11_
+
+- [x] **T-37** Fix B2: add `min-height: 100%` to `html` and `background: var(--gbe-bg)` to `html` and `body` with `background-attachment: fixed` so the dark gradient covers the full scroll height on all pages.  
+  _Refs: product.md aesthetic guidelines_
+
+- [x] **T-38** Fix B5: update the footer in `index.html` and `embed.html` — set "Kiroween 2026" `href` to `https://kiroween.devpost.com/`, add "by JC ADS" credit text, and add a GitHub link with `href="https://github.com/jociaperalta1-beep/ghost-banner-exchange"`.  
+  _Refs: REQ-14.14_
+
+- [x] **T-39** Implement F1 + F2: add a `#home` landing section to `index.html` as the default view (nav item first, label "🏚 Home"). Render: glowing title, subtitle, origin story, live iframe banner widget (4 s rotation, fade), live network stats tiles, 3-step how-it-works, two CTA buttons, and a "Recently risen" strip. Unregistered users may view `#home`, `#crypt`, and `#webring` without being redirected.  
+  _Refs: REQ-14.1–REQ-14.7_
+
+- [x] **T-40** Implement F3: update `widget.html` and `src/ui/rotation-widget.js` — auto-rotate every 6 seconds with a CSS fade transition (disabled under `prefers-reduced-motion`); each rotation records a new impression and credit transaction. Accept `?rotate=0` to disable the timer.  
+  _Refs: REQ-14.10_
+
+- [x] **T-41** Implement F5: update `src/ui/crypt.js` — show each member's banner as a clickable link (records a click event on click), display credit balance, add a "Visit" link, and add a search input that filters cards by site name in real time.  
+  _Refs: REQ-14.12_
+
+- [x] **T-42** Implement F6: update `assets/css/main.css` — at 390 px the nav becomes a horizontal scroll row (`overflow-x: auto; white-space: nowrap; flex-wrap: nowrap`); stat tiles go 2-per-row; banner images scale to `width: 100%; height: auto`; ensure no `overflow-x` on the page body at that width. Also create `src/ui/home.js` for the landing section logic (network stats, recently risen strip).  
+  _Refs: REQ-14.13_
