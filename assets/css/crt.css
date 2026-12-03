@@ -1,0 +1,100 @@
+/* Ghost Banner Exchange — CRT scanline and glow effects
+   All motion-producing rules are wrapped in prefers-reduced-motion: no-preference */
+
+/* ── CRT scanline overlay ───────────────────────────────────────────────── */
+.crt {
+  position: relative;
+}
+
+.crt::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 0, 0, 0.18) 2px,
+    rgba(0, 0, 0, 0.18) 4px
+  );
+  pointer-events: none;
+  z-index: 9000;
+  mix-blend-mode: multiply;
+}
+
+/* ── Glow text keyframe ─────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes glow-pulse-green {
+    0%,100% { text-shadow: 0 0 4px #39ff14, 0 0 10px #1a8000; }
+    50%      { text-shadow: 0 0 10px #39ff14, 0 0 22px #39ff14, 0 0 40px #1a8000; }
+  }
+
+  @keyframes glow-pulse-orange {
+    0%,100% { text-shadow: 0 0 4px #ff7a00, 0 0 10px #804000; }
+    50%      { text-shadow: 0 0 10px #ff7a00, 0 0 22px #ff7a00, 0 0 40px #804000; }
+  }
+
+  @keyframes crt-flicker {
+    0%, 95%, 100% { opacity: 1; }
+    96%           { opacity: 0.92; }
+    97%           { opacity: 1; }
+    98%           { opacity: 0.95; }
+    99%           { opacity: 1; }
+  }
+
+  /* Apply flicker to the whole body overlay */
+  .crt::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 8999;
+    animation: crt-flicker 8s step-start infinite;
+    background: transparent;
+  }
+
+  .glow-text-green {
+    animation: glow-pulse-green 2.5s ease-in-out infinite;
+  }
+
+  .glow-text-orange {
+    animation: glow-pulse-orange 2.8s ease-in-out infinite;
+  }
+}
+
+/* Static fallback when motion is reduced — just apply a fixed glow */
+@media (prefers-reduced-motion: reduce) {
+  .glow-text-green {
+    text-shadow: 0 0 6px #39ff14, 0 0 12px #1a8000;
+  }
+
+  .glow-text-orange {
+    text-shadow: 0 0 6px #ff7a00, 0 0 12px #804000;
+  }
+}
+
+/* ── Banner glow wrapper ────────────────────────────────────────────────── */
+.banner-glow {
+  display: inline-block;
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .banner-glow {
+    animation: banner-glow-pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes banner-glow-pulse {
+    0%,100% { filter: drop-shadow(0 0 3px rgba(57, 255, 20, 0.5)); }
+    50%     { filter: drop-shadow(0 0 10px rgba(57, 255, 20, 0.9)); }
+  }
+}
+
+/* ── Vignette ────────────────────────────────────────────────────────────── */
+.crt-vignette {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.5) 100%);
+  pointer-events: none;
+  z-index: 8998;
+}

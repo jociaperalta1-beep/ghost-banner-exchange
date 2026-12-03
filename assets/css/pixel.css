@@ -1,0 +1,49 @@
+/* Ghost Banner Exchange — pixel font import and retro typography utilities */
+
+/* Google Fonts: Press Start 2P (headings) + VT323 (body) */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+/* ── Utility classes ────────────────────────────────────────────────────── */
+
+.pixel-text {
+  font-family: 'Press Start 2P', monospace;
+  letter-spacing: 0.05em;
+}
+
+.vt-text {
+  font-family: 'VT323', monospace;
+  letter-spacing: 0.03em;
+}
+
+.glow-text {
+  /* Base glow — animation added by crt.css when motion is allowed */
+  text-shadow: 0 0 6px currentColor;
+}
+
+.retro-border {
+  border: 2px solid var(--gbe-green, #39ff14);
+  box-shadow: 0 0 8px var(--gbe-green, #39ff14), inset 0 0 8px rgba(57, 255, 20, 0.08);
+}
+
+.retro-border-orange {
+  border: 2px solid var(--gbe-orange, #ff7a00);
+  box-shadow: 0 0 8px var(--gbe-orange, #ff7a00), inset 0 0 8px rgba(255, 122, 0, 0.08);
+}
+
+/* Dashed horror border */
+.horror-border {
+  border: 1px dashed var(--gbe-red-bright, #cc0000);
+}
+
+/* Blinking cursor */
+@media (prefers-reduced-motion: no-preference) {
+  .cursor-blink::after {
+    content: '_';
+    animation: blink 1s step-start infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0; }
+  }
+}

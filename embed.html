@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ghost Banner Exchange — Embed Preview</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg"/>
+  <link rel="stylesheet" href="assets/css/main.css"/>
+  <link rel="stylesheet" href="assets/css/crt.css"/>
+  <link rel="stylesheet" href="assets/css/pixel.css"/>
+
+  <style>
+    /* Mock host-site layout */
+    .mock-site {
+      max-width: 760px;
+      margin: 2rem auto;
+      border: 1px solid var(--gbe-border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .mock-site-header {
+      background: #1a001a;
+      border-bottom: 1px solid var(--gbe-border);
+      padding: 0.75rem 1rem;
+      font-family: var(--gbe-font-heading);
+      font-size: 0.6rem;
+      color: var(--gbe-purple, #9900cc);
+    }
+
+    .mock-site-banner-row {
+      background: #0d0010;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--gbe-border);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .mock-site-content {
+      padding: 1.5rem 1rem;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 540px) {
+      .mock-site-content { grid-template-columns: 1fr; }
+    }
+
+    .mock-article {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .mock-article h2 {
+      font-family: var(--gbe-font-heading);
+      font-size: 0.55rem;
+      color: var(--gbe-orange);
+    }
+
+    .mock-article p {
+      font-size: 17px;
+      color: var(--gbe-gray);
+    }
+
+    .mock-sidebar {
+      font-size: 16px;
+      color: var(--gbe-muted);
+      border-left: 1px solid var(--gbe-border);
+      padding-left: 1rem;
+    }
+
+    .mock-site-footer {
+      background: #0a0010;
+      border-top: 1px solid var(--gbe-border);
+      padding: 0.5rem 1rem;
+      text-align: center;
+      font-size: 14px;
+      color: var(--gbe-muted);
+    }
+
+    /* Snippet display */
+    .snippet-section {
+      max-width: 760px;
+      margin: 2rem auto;
+    }
+
+    .snippet-section h2 {
+      font-family: var(--gbe-font-heading);
+      font-size: 0.6rem;
+      color: var(--gbe-green);
+      margin-bottom: 1rem;
+    }
+
+    .snippet-pre {
+      background: #000;
+      color: var(--gbe-green);
+      border: 1px solid var(--gbe-green-dim, #1a8000);
+      border-radius: 4px;
+      padding: 1rem;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin: 1rem auto 0;
+      max-width: 760px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body class="crt">
+  <div class="crt-vignette" aria-hidden="true"></div>
+
+  <div id="app-wrapper">
+
+    <!-- Minimal header for the preview page -->
+    <header id="site-header" role="banner">
+      <div id="site-title" class="glow-text-orange">
+        ☠ Ghost Banner Exchange
+        <span class="glow-text-green">Embed Preview</span>
+      </div>
+      <nav aria-label="Site navigation">
+        <a class="gbe-btn gbe-btn-secondary" href="index.html" style="font-size:0.45rem;">
+          ← Back to App
+        </a>
+      </nav>
+    </header>
+
+    <main id="main-content" role="main">
+
+      <!-- Explanation -->
+      <div style="max-width:760px;margin:1.5rem auto;">
+        <p style="font-size:18px;color:var(--gbe-gray);">
+          This page simulates what the Ghost Banner Exchange widget looks like embedded on a member's website.
+          The banner below is served live from the exchange rotation engine using your site's data.
+        </p>
+      </div>
+
+      <!-- Mock host site layout -->
+      <div class="mock-site" role="region" aria-label="Mock host website with banner widget">
+        <div class="mock-site-header">
+          🏚 Mortimer's Curiosities — Rare Relics from Beyond
+        </div>
+
+        <!-- BANNER SLOT: the actual exchange widget -->
+        <div class="mock-site-banner-row"
+             role="region"
+             aria-label="Ghost Banner Exchange widget">
+          <div class="widget-host-slot" id="widget-slot">
+            <!-- iframe injected by script below -->
+          </div>
+        </div>
+
+        <div class="mock-site-content">
+          <div class="mock-article">
+            <h2>Welcome to Mortimer's Curiosities</h2>
+            <p>
+              Purveyors of the finest spectral artefacts, cursed heirlooms, and objects of dubious provenance.
+              Est. 1666. All sales are final. All sales are haunted.
+            </p>
+            <p>
+              Browse our crypt for the latest additions — fresh bones arrive every full moon.
+            </p>
+          </div>
+          <aside class="mock-sidebar">
+            <p><strong style="color:var(--gbe-orange);">Latest Arrivals</strong></p>
+            <ul style="list-style:none;line-height:2;">
+              <li>🕯 Cursed Candelabra</li>
+              <li>🦇 Taxidermied Bat</li>
+              <li>📿 Soul-Catching Amulet</li>
+              <li>🪄 Necromancer's Staff</li>
+            </ul>
+          </aside>
+        </div>
+
+        <div class="mock-site-footer">
+          &copy; 1666–<span id="embed-year"></span> Mortimer's Curiosities &mdash; All Rights Hexed
+        </div>
+      </div>
+
+      <!-- Embed snippet display -->
+      <div class="snippet-section">
+        <h2>Your Embed Snippet</h2>
+        <p style="font-size:17px;color:var(--gbe-gray);margin-bottom:0.75rem;">
+          Copy this HTML into any page on your site to show the exchange widget.
+        </p>
+        <pre class="snippet-pre" id="embed-snippet-pre" aria-label="Embed snippet code"></pre>
+
+        <div style="margin-top:1rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <button class="gbe-btn gbe-btn-secondary" id="embed-copy-btn"
+                  aria-label="Copy embed snippet to clipboard">
+            📋 Copy Snippet
+          </button>
+          <a class="gbe-btn gbe-btn-ghost" href="index.html#dashboard">
+            🔧 Back to Your Dashboard
+          </a>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer id="site-footer" role="contentinfo">
+      <div class="footer-buttons" aria-label="Retro button collection">
+        <div class="btn-88x31 green">GHOST RING</div>
+        <div class="btn-88x31 orange">MADE WITH 🩸</div>
+        <div class="btn-88x31 red">NO COOKIES</div>
+      </div>
+      <p class="footer-netscape-badge">
+        🌐 Best viewed in <strong>Netscape Navigator 3.0</strong> at 800×600 resolution
+      </p>
+    </footer>
+  </div>
+
+  <div id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module">
+    import { readKey }   from './src/lib/storage.js';
+    import { KEYS }      from './src/lib/constants.js';
+    import { showToast } from './src/ui/toast.js';
+    import { buildSnippet } from './src/ui/snippet.js';
+    import { seedIfEmpty }  from './assets/seed/seed.js';
+
+    document.getElementById('embed-year').textContent = new Date().getFullYear();
+
+    (async () => {
+      await seedIfEmpty();
+
+      // Determine host siteId: use registered identity or fall back to first seed member
+      const identity = readKey(KEYS.identity, null);
+      const members  = readKey(KEYS.members,  []);
+      const hostSiteId = identity?.siteId ?? members[0]?.siteId ?? '';
+
+      // Inject the real iframe widget
+      const widgetSlot = document.getElementById('widget-slot');
+      if (hostSiteId) {
+        const { origin, pathname } = window.location;
+        const base = origin + pathname.substring(0, pathname.lastIndexOf('/') + 1);
+        const widgetUrl = `${base}widget.html?host=${encodeURIComponent(hostSiteId)}`;
+
+        const iframe = document.createElement('iframe');
+        iframe.src   = widgetUrl;
+        iframe.width  = '468';
+        iframe.height = '60';
+        iframe.style.cssText = 'border:none;display:block;max-width:100%;';
+        iframe.title  = 'Ghost Banner Exchange';
+        iframe.setAttribute('loading', 'lazy');
+        widgetSlot.appendChild(iframe);
+      } else {
+        widgetSlot.innerHTML = `
+          <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='468' height='60'>
+            <rect width='468' height='60' fill='%230d0010'/>
+            <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle'
+                  font-family='monospace' font-size='14' fill='%2339ff14'>
+              👻 Register first to see a live banner
+            </text>
+          </svg>"
+               width="468" height="60"
+               alt="Register to see banners"
+               style="max-width:100%;height:auto;"/>
+        `;
+      }
+
+      // Show the embed snippet
+      const snippet    = buildSnippet(hostSiteId || 'YOUR_SITE_ID');
+      const snippetPre = document.getElementById('embed-snippet-pre');
+      snippetPre.textContent = snippet;
+
+      // Copy button
+      document.getElementById('embed-copy-btn').addEventListener('click', async () => {
+        if (navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(snippet);
+            showToast('📋 Snippet copied!', 'info');
+            return;
+          } catch {}
+        }
+        // Fallback
+        const range = document.createRange();
+        range.selectNode(snippetPre);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        showToast('Select the snippet and press Ctrl+C to copy.', 'warn');
+      });
+    })();
+  </script>
+</body>
+</html>

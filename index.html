@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Ghost Banner Exchange — retro web banner exchange for haunted websites. Earn impressions. Earn credits. Rise from the dead."/>
+  <title>Ghost Banner Exchange ☠</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg"/>
+
+  <!-- Stylesheets (order matters) -->
+  <link rel="stylesheet" href="assets/css/main.css"/>
+  <link rel="stylesheet" href="assets/css/crt.css"/>
+  <link rel="stylesheet" href="assets/css/pixel.css"/>
+</head>
+<body class="crt">
+  <!-- CRT vignette layer -->
+  <div class="crt-vignette" aria-hidden="true"></div>
+
+  <!-- Skip navigation link (accessibility) -->
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div id="app-wrapper">
+
+    <!-- Marquee ticker -->
+    <div id="haunting-ticker" aria-hidden="true">
+      <span class="ticker-inner">
+        ☠ GHOST BANNER EXCHANGE ☠ &nbsp;·&nbsp;
+        NOW HAUNTING THE NETWORK &nbsp;·&nbsp;
+        EARN IMPRESSIONS &nbsp;·&nbsp;
+        SPEND CREDITS &nbsp;·&nbsp;
+        RISE FROM THE DEAD &nbsp;·&nbsp;
+        ☠ GHOST BANNER EXCHANGE ☠ &nbsp;·&nbsp;
+        NOW HAUNTING THE NETWORK &nbsp;·&nbsp;
+        EARN IMPRESSIONS &nbsp;·&nbsp;
+        SPEND CREDITS &nbsp;·&nbsp;
+        RISE FROM THE DEAD &nbsp;·&nbsp;
+        ☠ GHOST BANNER EXCHANGE ☠
+      </span>
+    </div>
+
+    <!-- Site header -->
+    <header id="site-header" role="banner">
+      <div>
+        <div id="site-title" class="glow-text-orange">
+          ☠ Ghost Banner Exchange
+          <span class="glow-text-green">Bringing the dead back — one banner at a time.</span>
+        </div>
+      </div>
+
+      <!-- Under-construction ghost -->
+      <div id="under-construction" aria-label="Under construction">
+        <div class="css-ghost" aria-hidden="true">
+          <div class="css-ghost-body">
+            <span class="css-ghost-eye"></span>
+            <span class="css-ghost-eye"></span>
+          </div>
+          <div class="css-ghost-skirt"></div>
+        </div>
+        <span>Under Construction</span>
+      </div>
+
+      <!-- Main navigation -->
+      <nav id="main-nav" aria-label="Main navigation">
+        <a href="#dashboard" id="nav-dashboard">📊 Dashboard</a>
+        <a href="#register"  id="nav-register" >📝 Register</a>
+        <a href="#crypt"     id="nav-crypt"    >⚰ Crypt</a>
+        <a href="#webring"   id="nav-webring"  >🕸 Webring</a>
+        <a href="#settings"  id="nav-settings" >⚙ Settings</a>
+      </nav>
+    </header>
+
+    <!-- Toast container -->
+    <div id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+    <!-- Main content -->
+    <main id="main-content" role="main">
+
+      <!-- Registration section -->
+      <section id="register" aria-labelledby="register-heading" hidden>
+        <!-- Filled by register.js -->
+      </section>
+
+      <!-- Dashboard section -->
+      <section id="dashboard" aria-labelledby="dashboard-heading" hidden>
+        <!-- Filled by dashboard.js -->
+        <div id="banner-setup-area"></div>
+      </section>
+
+      <!-- Crypt directory section -->
+      <section id="crypt" aria-labelledby="crypt-heading" hidden>
+        <!-- Filled by crypt.js -->
+      </section>
+
+      <!-- Webring section -->
+      <section id="webring" aria-labelledby="webring-heading" hidden>
+        <!-- Filled by webring.js -->
+      </section>
+
+      <!-- Settings section -->
+      <section id="settings" aria-labelledby="settings-heading" hidden>
+        <!-- Filled by settings.js -->
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer id="site-footer" role="contentinfo">
+      <!-- 88×31 retro button strip -->
+      <div class="footer-buttons" aria-label="Retro button collection">
+        <div class="btn-88x31 green">GHOST RING</div>
+        <div class="btn-88x31 orange">MADE WITH 🩸</div>
+        <div class="btn-88x31 red">HAUNTED SITE</div>
+        <div class="btn-88x31 green">NO COOKIES</div>
+        <div class="btn-88x31 orange">PURE HTML</div>
+        <div class="btn-88x31 red">W3C GHOST</div>
+      </div>
+
+      <!-- "Best viewed in Netscape Navigator" badge -->
+      <p class="footer-netscape-badge" aria-label="Humorous Netscape Navigator badge">
+        🌐 Best viewed in <strong>Netscape Navigator 3.0</strong> at 800×600 resolution
+      </p>
+
+      <p class="footer-copy">
+        &copy; <span id="footer-year"></span> Ghost Banner Exchange &mdash;
+        <a href="https://kiroween.example" target="_blank" rel="noopener">Kiroween 2026</a>
+        &mdash; MIT License
+      </p>
+    </footer>
+
+  </div><!-- /#app-wrapper -->
+
+  <!-- App shell -->
+  <script type="module">
+    import { seedIfEmpty }    from './assets/seed/seed.js';
+    import { readKey }        from './src/lib/storage.js';
+    import { KEYS }           from './src/lib/constants.js';
+    import { initRegister }   from './src/ui/register.js';
+    import { initDashboard }  from './src/ui/dashboard.js';
+    import { initCrypt }      from './src/ui/crypt.js';
+    import { initWebring }    from './src/ui/webring.js';
+    import { initSettings }   from './src/ui/settings.js';
+    import { initBannerUpload }    from './src/ui/banner-upload.js';
+    import { initBannerGenerator } from './src/ui/banner-generator.js';
+    import { initSnippet }         from './src/ui/snippet.js';
+    import { showToast }           from './src/ui/toast.js';
+
+    // ── Footer year ──────────────────────────────────────────────────────
+    document.getElementById('footer-year').textContent = new Date().getFullYear();
+
+    // ── Storage error handler ────────────────────────────────────────────
+    window.addEventListener('gbe:storageError', () => {
+      showToast('⚠ Storage full — export and reset to continue.', 'error');
+    });
+
+    // ── Sections ─────────────────────────────────────────────────────────
+    const sections = {
+      register:  document.getElementById('register'),
+      dashboard: document.getElementById('dashboard'),
+      crypt:     document.getElementById('crypt'),
+      webring:   document.getElementById('webring'),
+      settings:  document.getElementById('settings'),
+    };
+
+    const navLinks = {
+      register:  document.getElementById('nav-register'),
+      dashboard: document.getElementById('nav-dashboard'),
+      crypt:     document.getElementById('nav-crypt'),
+      webring:   document.getElementById('nav-webring'),
+      settings:  document.getElementById('nav-settings'),
+    };
+
+    function showSection(id) {
+      for (const [key, el] of Object.entries(sections)) {
+        const active = key === id;
+        el.hidden = !active;
+      }
+      for (const [key, el] of Object.entries(navLinks)) {
+        el.classList.toggle('active', key === id);
+        el.setAttribute('aria-current', key === id ? 'page' : 'false');
+      }
+      // Update URL hash without triggering another hashchange
+      if (location.hash !== `#${id}`) {
+        history.replaceState(null, '', `#${id}`);
+      }
+    }
+
+    // ── Initialise components ────────────────────────────────────────────
+    let dashboardInited  = false;
+    let cryptInited      = false;
+    let webringInited    = false;
+    let settingsInited   = false;
+    let registerInited   = false;
+
+    function ensureDashboard(identity) {
+      if (dashboardInited) return;
+      dashboardInited = true;
+
+      // Dashboard gets its own stats
+      initDashboard(sections.dashboard, identity);
+
+      // Banner setup area (upload + generator + snippet) below the stats
+      const setupArea = document.getElementById('banner-setup-area');
+
+      // Check if member has any banners
+      function renderBannerSetup() {
+        const banners = readKey(KEYS.banners, []);
+        const mine    = banners.filter(b => b.siteId === identity.siteId);
+
+        setupArea.innerHTML = '';
+
+        if (mine.length === 0) {
+          // Show a prompt to add a banner
+          const prompt = document.createElement('div');
+          prompt.className = 'gbe-card';
+          prompt.innerHTML = `
+            <p class="pixel-text" style="font-size:0.45rem;color:var(--gbe-orange);margin-bottom:0.75rem;">
+              👻 You need a banner to participate!
+            </p>
+            <p style="font-size:16px;color:var(--gbe-gray);">
+              Upload an image or generate one below.
+            </p>
+          `;
+          setupArea.appendChild(prompt);
+        }
+
+        // Always show banner setup tools
+        const uploadDiv = document.createElement('div');
+        const genDiv    = document.createElement('div');
+        const snippetDiv = document.createElement('div');
+
+        setupArea.appendChild(uploadDiv);
+        setupArea.appendChild(genDiv);
+        setupArea.appendChild(snippetDiv);
+
+        initBannerUpload(uploadDiv, identity.siteId);
+        initBannerGenerator(genDiv, identity.siteId, identity.siteName);
+        initSnippet(snippetDiv, identity.siteId);
+      }
+
+      renderBannerSetup();
+      window.addEventListener('gbe:bannerSaved', renderBannerSetup);
+    }
+
+    function ensureCrypt() {
+      if (cryptInited) return;
+      cryptInited = true;
+      initCrypt(sections.crypt);
+    }
+
+    function ensureWebring() {
+      if (webringInited) return;
+      webringInited = true;
+      initWebring(sections.webring);
+    }
+
+    function ensureSettings() {
+      if (settingsInited) return;
+      settingsInited = true;
+      initSettings(sections.settings);
+    }
+
+    // ── Navigation handler ───────────────────────────────────────────────
+    function navigate(hash) {
+      const id       = hash.replace('#', '') || 'register';
+      const identity = readKey(KEYS.identity, null);
+
+      // Redirect to register if not registered and trying to access member-only sections
+      if (!identity && id !== 'register' && id !== 'crypt') {
+        showSection('register');
+        if (!registerInited) {
+          registerInited = true;
+          initRegister(sections.register);
+        }
+        return;
+      }
+
+      showSection(id);
+
+      if (id === 'dashboard' && identity) ensureDashboard(identity);
+      if (id === 'crypt')                 ensureCrypt();
+      if (id === 'webring')               ensureWebring();
+      if (id === 'settings')              ensureSettings();
+    }
+
+    window.addEventListener('hashchange', () => navigate(location.hash));
+
+    // ── Handle registration event ────────────────────────────────────────
+    window.addEventListener('gbe:registered', (e) => {
+      navigate('#dashboard');
+    });
+
+    // ── Seed data, then initial navigation ──────────────────────────────
+    (async () => {
+      await seedIfEmpty();
+
+      const identity = readKey(KEYS.identity, null);
+      const hash     = location.hash || '';
+
+      if (identity) {
+        const target = hash && hash !== '#register' ? hash : '#dashboard';
+        navigate(target);
+      } else {
+        // Show registration
+        registerInited = true;
+        initRegister(sections.register);
+        navigate('#register');
+      }
+    })();
+  </script>
+</body>
+</html>

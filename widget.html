@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ghost Banner Exchange Widget</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 468px;
+      height: 60px;
+      overflow: hidden;
+      background: transparent;
+    }
+    #widget-root {
+      width: 468px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #widget-root img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="widget-root"
+       role="region"
+       aria-label="Ghost Banner Exchange widget">
+  </div>
+
+  <script type="module">
+    import { seedIfEmpty }  from './assets/seed/seed.js';
+    import { mountWidget }  from './src/ui/rotation-widget.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const hostSiteId = params.get('host') || '';
+
+    (async () => {
+      await seedIfEmpty();
+      mountWidget(document.getElementById('widget-root'), hostSiteId);
+    })();
+  </script>
+</body>
+</html>

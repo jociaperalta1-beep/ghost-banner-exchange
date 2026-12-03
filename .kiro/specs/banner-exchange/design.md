@@ -1,5 +1,36 @@
 # Ghost Banner Exchange — Design
 
+## Decisions
+
+The following decisions were made during implementation and supersede or extend the original design where they conflict.
+
+### Embed mechanism: iframe + widget.html
+The embed snippet uses an `<iframe>` pointing to `widget.html?host=<siteId>`, served from the same origin as the app (GitHub Pages). Because the iframe shares the app's origin, its `localStorage` is the same data store — no cross-origin messaging is needed. `widget.html` is a minimal page that imports only `rotation-widget.js` and renders the 468×60 banner. `embed.html` is a mock host-site preview that embeds `widget.html` via the real iframe snippet. The snippet base URL is computed at runtime from `window.location` (strips the filename from the path), so the snippet works correctly on any host and sub-path without hardcoding.
+
+### Click tracking and navigation
+Clicking a banner records a `click` ImpressionEvent in localStorage (via `appendEvent`) and opens the advertiser's URL in a new tab with `rel="noopener noreferrer"`. The click handler is attached to the `<a>` element inside `rotation-widget.js` and does not prevent the default navigation.
+
+### Dashboard additions
+The dashboard shows: a "Ratio 1:1" explanation box; the last 10 ledger entries for the current member in a table (newest first); and a "Haunt the Network" simulation button (labeled clearly as a simulation) that runs `selectBanner()` 25 times and writes the resulting ledger and event updates to localStorage, then dispatches `gbe:stateChanged` to trigger a re-render.
+
+### Visual style
+- Background: deep purple-black (`#0d0010`) with `#130020` surface and `#1a002e` elevated surface.
+- Primary accents: toxic green (`#39ff14`) and pumpkin orange (`#ff7a00`).
+- Typography: `Press Start 2P` (Google Fonts) for headings; `VT323` (Google Fonts) for body text at 20 px.
+- CRT effect: scanline overlay via `::after` pseudo-element on `body.crt`; CRT flicker keyframe on `::before`; glow-pulse keyframes for green and orange text. All wrapped in `@media (prefers-reduced-motion: no-preference)`.
+- "Now haunting" ticker: CSS `marquee`-style animation via `ticker-scroll` keyframe on a wide `inline-block` element inside `#haunting-ticker`.
+- 88×31 retro button strip in footer; "Best viewed in Netscape Navigator 3.0" humour badge.
+- Under-construction ghost in pure CSS (`.css-ghost`, `.css-ghost-body`, `.css-ghost-skirt`) with a floating animation.
+- Mobile-first responsive layout: single column below 640 px; banners use `max-width: 100%; height: auto`.
+
+### Seed data banner rendering
+Seed banners are drawn at runtime in the browser using `OffscreenCanvas` (or a detached `<canvas>` element) with custom canvas drawing functions for each of the four spooky templates. The `seedIfEmpty()` function guards all DOM/canvas use with `typeof localStorage === 'undefined'` and `typeof OffscreenCanvas !== 'undefined'` checks, so the module loads safely under Node.js without errors (canvas operations are skipped, returning a minimal 1×1 fallback PNG data-URL).
+
+### Storage key for schema version in schema.js
+`src/core/schema.js` defines the storage key string `'gbe:schemaVersion'` as a local constant rather than importing from `src/lib/constants.js`, keeping `src/core/` free of `src/lib/` imports and DOM-free for Node.js testability. The exported `CURRENT_VERSION` constant mirrors `SCHEMA_VERSION` from `src/lib/constants.js` and both are kept in sync manually.
+
+
+
 ## Architecture overview
 
 Ghost Banner Exchange is a zero-dependency, single-origin static web app. There is no server, no build pipeline, and no network requests at runtime. All state lives in `localStorage`. The app is structured as a layered module graph:

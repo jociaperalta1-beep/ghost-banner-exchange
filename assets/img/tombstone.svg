@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 48" width="32" height="48" aria-label="Tombstone icon" role="img">
+  <title>Tombstone</title>
+  <!-- Stone slab -->
+  <rect x="4" y="12" width="24" height="30" rx="2" fill="#444444"/>
+  <!-- Rounded top -->
+  <rect x="4" y="6" width="24" height="12" rx="12" fill="#444444"/>
+  <!-- Engraved R.I.P. -->
+  <text x="16" y="24" text-anchor="middle" font-family="monospace" font-size="5" fill="#888888" font-weight="bold">R.I.P.</text>
+  <!-- Crack line -->
+  <line x1="14" y1="28" x2="18" y2="38" stroke="#333" stroke-width="0.8"/>
+  <!-- Base / grass -->
+  <rect x="1" y="40" width="30" height="4" rx="1" fill="#224422"/>
+</svg>
