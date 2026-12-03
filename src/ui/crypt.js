@@ -145,6 +145,9 @@ function escHtml(str) {
 
 function escAttr(str) {
   const s = String(str);
-  if (!s.startsWith('http://') && !s.startsWith('https://')) return '#';
-  return escHtml(s);
+  // Allow data: URLs (banner imageData)
+  if (s.startsWith('data:')) return escHtml(s);
+  // Allow absolute http(s) URLs
+  if (s.startsWith('http://') || s.startsWith('https://')) return escHtml(s);
+  return '#';
 }

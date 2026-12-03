@@ -208,7 +208,12 @@ function escHtml(str) {
 
 function escAttr(str) {
   const s = String(str);
+  // Allow fragment hrefs and relative widget URLs
   if (s.startsWith('#') || s.startsWith('widget')) return escHtml(s);
-  if (!s.startsWith('http://') && !s.startsWith('https://')) return '#';
-  return escHtml(s);
+  // Allow data: URLs (banner imageData stored as data-URL)
+  if (s.startsWith('data:')) return escHtml(s);
+  // Allow absolute http(s) URLs
+  if (s.startsWith('http://') || s.startsWith('https://')) return escHtml(s);
+  // Block anything else (javascript:, etc.)
+  return '#';
 }

@@ -151,11 +151,11 @@ function renderStats(statsDiv, identity) {
       </div>
       <div class="stat-card">
         <span class="stat-value">${served}</span>
-        <span class="stat-label">Banners Served</span>
+        <span class="stat-label">Banners shown on your site</span>
       </div>
       <div class="stat-card">
         <span class="stat-value">${received}</span>
-        <span class="stat-label">Your Impressions</span>
+        <span class="stat-label">Your banner's impressions</span>
       </div>
       <div class="stat-card">
         <span class="stat-value">${clicks}</span>
@@ -169,7 +169,7 @@ function renderStats(statsDiv, identity) {
 
     <div class="ratio-explainer">
       <strong style="color:var(--gbe-green)">Ratio 1:1</strong> —
-      Every banner you display earns you 1 credit. Every time your banner is shown, it costs 1 credit.
+      Every banner you display on your site earns you 1 credit. Every time your banner is shown elsewhere, it costs 1 credit.
     </div>
 
     <div class="chart-container">
@@ -236,14 +236,16 @@ function renderStats(statsDiv, identity) {
             </tr>
           </thead>
           <tbody>
-            ${myLedger.map(e => `
+            ${myLedger.map(e => {
+              const reasonLabel = formatLedgerReason(e.type, e.reason);
+              return `
               <tr>
-                <td class="${e.type}">${e.type === 'earn' ? '▲ Earn' : '▼ Spend'}</td>
+                <td class="${e.type}">${e.type === 'earn' ? `▲ Earn +${e.amount}` : `▼ Spend -${e.amount}`}</td>
                 <td>${e.amount}</td>
-                <td>${escHtml(e.reason.replace(/_/g, ' '))}</td>
+                <td>${escHtml(reasonLabel)}</td>
                 <td>${formatDate(e.ts)}</td>
               </tr>
-            `).join('')}
+            `}).join('')}
           </tbody>
         </table>
       `}
@@ -386,6 +388,20 @@ function runDemoHaunt(siteId, statusEl) {
     statusEl.textContent = `Simulated ${count} impressions.`;
     showToast(`👻 Simulated ${count} impressions! Credits updated.`, 'info');
     window.dispatchEvent(new CustomEvent('gbe:stateChanged'));
+  }
+}
+
+/**
+ * Maps a ledger entry type + reason to a human-readable label.
+ * @param {string} _type  'earn' | 'spend' (unused — kept for call-site clarity)
+ * @param {string} reason
+ */
+function formatLedgerReason(_type, reason) {
+  switch (reason) {
+    case 'starter_bonus':          return 'Starter bonus';
+    case 'banner_displayed':       return 'Banner displayed on your site';
+    case 'banner_shown_elsewhere': return 'Your banner shown elsewhere';
+    default:                       return reason.replace(/_/g, ' ');
   }
 }
 

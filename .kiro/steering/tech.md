@@ -72,9 +72,8 @@ ImpressionEvent { eventId: string, bannerSiteId: string, hostSiteId: string, typ
 ## Testing
 
 - Tests live in `src/core/*.test.js`.
-- Run with `node --test` (Node.js built-in test runner, v18+).
-- Tests must not import any DOM API — `src/core/` modules must be pure.
-- Cover: ledger balance calculation, rotation weight distribution (statistical), edge cases (single member, zero credits, own-banner exclusion).
+- Run with `node --test src/core/*.test.js` (Node.js built-in test runner, v18+). Note: Node 22 cannot take a directory argument; use the glob pattern explicitly.
+- The `package.json` script `npm test` runs `node --test src/core/*.test.js`.
 
 ## Error handling
 

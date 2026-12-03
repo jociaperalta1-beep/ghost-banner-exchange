@@ -163,3 +163,25 @@ Each task references the requirement numbers it satisfies. Complete tasks in ord
 
 - [x] **T-42** Implement F6: update `assets/css/main.css` — at 390 px the nav becomes a horizontal scroll row (`overflow-x: auto; white-space: nowrap; flex-wrap: nowrap`); stat tiles go 2-per-row; banner images scale to `width: 100%; height: auto`; ensure no `overflow-x` on the page body at that width. Also create `src/ui/home.js` for the landing section logic (network stats, recently risen strip).  
   _Refs: REQ-14.13_
+
+---
+
+## Phase 10 — Economics fix and polish
+
+- [x] **T-43** Fix C1 — Inverted credit flow: write tests first, then correct `src/core/rotation.js` so the **host site** (the one serving the banner) earns 1 credit and the **banner owner** spends 1 credit per impression. This matches the stated exchange rule: "display another member's banner → earn a credit." Confirm all `node --test` assertions pass after the fix.  
+  _Refs: REQ-05.2, REQ-05.3, tech.md credit ledger rules_
+
+- [x] **T-44** Fix C2 — Broken seed banner images: audit `assets/seed/seed.js` and confirm it generates valid 468×60 data-URL banners for all 8–10 seed members. Each member must have at least one `Banner` record with a non-empty `imageData` string. Add a guard that skips `OffscreenCanvas` when it is unavailable (e.g. in older browsers) and falls back to a solid-colour SVG data-URL.  
+  _Refs: REQ-11.2, REQ-11.3_
+
+- [x] **T-45** Fix C3 — Seeded 7-day history: extend `assets/seed/seed.js` so it also inserts synthetic `ImpressionEvent` records spread across the past 7 days for the seed members. This gives the 7-day chart non-zero bars immediately after first load, making the demo credible.  
+  _Refs: REQ-11.4, REQ-07.2_
+
+- [x] **T-46** Fix C4 — Full-height background: add `min-height: 100%` to `html` and ensure `background: var(--gbe-bg)` with `background-attachment: fixed` is applied to both `html` and `body` in `assets/css/main.css`, so the dark gradient covers the full scroll height rather than stopping mid-page.  
+  _Refs: product.md aesthetic guidelines_
+
+- [x] **T-47** Fix C5 — `package.json` + `npm test` + hook command: verify `package.json` has `"type": "module"` and a `"test"` script of `"node --test src/core/*.test.js"`. Confirm the `.kiro/hooks/run-tests-on-core-save.kiro.hook` references `npm test` (or the equivalent glob command). Run `npm test` and confirm zero failures.  
+  _Refs: tech.md testing_
+
+- [x] **T-48** Polish — Dashboard `formatLedgerReason` + Webring banner: (a) define `formatLedgerReason(type, reason)` in `src/ui/dashboard.js` mapping `starter_bonus` → "Starter bonus", `banner_displayed` → "Banner displayed on your site", `banner_shown_elsewhere` → "Your banner shown elsewhere", and anything else → reason with underscores replaced by spaces; show ledger type as "▲ Earn +N" / "▼ Spend -N". (b) Update `src/ui/webring.js` to display the current member's 468×60 banner (clickable, records a click event the same way the Crypt does) above the site name in the webring box. Run `node --check` on all files in `src/` and `assets/seed/` to verify syntax.  
+  _Refs: REQ-07.4, REQ-09.2_

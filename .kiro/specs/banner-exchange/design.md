@@ -150,7 +150,14 @@ function appendEntry(ledger, { siteId, type, amount, reason }) {
 }
 ```
 
-Balance is floored at 0 for display and weight purposes — a site cannot go negative, though the raw ledger may theoretically produce a negative sum during bulk seeding. The weight formula enforces the floor: `max(1, balance)`.
+**Corrected credit flow (classic 1:1 exchange):**
+
+When a host site displays a banner:
+- The **host** earns +1 credit (`earn`, reason `"banner_displayed"`).
+- The **banner owner** spends 1 credit (`spend`, reason `"banner_shown_elsewhere"`).
+- If the banner owner's balance is already 0, the spend entry is skipped (balance floor).
+
+This matches the original LinkExchange model: showing someone else's banner rewards you, and having your banner shown elsewhere costs you. Only candidates with `balance >= 1` enter the weighted pool so owners pay for exposure. If no candidate has balance ≥ 1, all active members with banners fall back to weight 1 so the network never stalls.
 
 ---
 
@@ -162,6 +169,15 @@ Balance is floored at 0 for display and weight purposes — a site cannot go neg
 /**
  * Selects a banner to display for `requestingSiteId`.
  *
+ * Credit flow (corrected — classic 1:1 exchange):
+ *   - Host site (requester) earns +1 (reason "banner_displayed").
+ *   - Banner owner spends 1 (reason "banner_shown_elsewhere") — only if balance > 0.
+ *
+ * Candidate eligibility:
+ *   - Primary pool: active members with banners and balance >= 1; weight = balance.
+ *   - Fallback pool (all broke): active members with banners (excl. requester); weight = 1 each.
+ *   - Requester's own banners are always excluded.
+ *
  * @param {Member[]}      members   - All active members
  * @param {Banner[]}      banners   - All banners
  * @param {LedgerEntry[]} ledger    - Current ledger
@@ -169,23 +185,30 @@ Balance is floored at 0 for display and weight purposes — a site cannot go neg
  * @returns {{ banner: Banner|null, updatedLedger: LedgerEntry[] }}
  */
 function selectBanner(members, banners, ledger, requestingSiteId) {
-  // 1. Build candidate pool: active members with at least one banner, excluding requester
-  const candidates = members.filter(m =>
+  // 1. Build base pool: active members with banners, excluding requester
+  const pool = members.filter(m =>
     m.active &&
     m.siteId !== requestingSiteId &&
     banners.some(b => b.siteId === m.siteId)
   );
 
-  // 2. No candidates — return null banner, ledger unchanged
-  if (candidates.length === 0) return { banner: null, updatedLedger: ledger };
+  if (pool.length === 0) return { banner: null, updatedLedger: ledger };
 
-  // 3. Compute weights
-  const weights = candidates.map(m => Math.max(1, getBalance(ledger, m.siteId)));
+  // 2. Primary: only members with balance >= 1; weight = balance
+  let candidates = pool.filter(m => getBalance(ledger, m.siteId) >= 1);
+  let weights    = candidates.map(m => getBalance(ledger, m.siteId));
+
+  // 3. Fallback: if no one has credits, all pool members at weight 1
+  if (candidates.length === 0) {
+    candidates = pool;
+    weights    = candidates.map(() => 1);
+  }
+
   const totalWeight = weights.reduce((a, b) => a + b, 0);
 
   // 4. Weighted linear scan
   let rand = Math.random() * totalWeight;
-  let selectedMember = candidates[candidates.length - 1]; // fallback
+  let selectedMember = candidates[candidates.length - 1]; // safe fallback
   for (let i = 0; i < candidates.length; i++) {
     rand -= weights[i];
     if (rand <= 0) { selectedMember = candidates[i]; break; }
@@ -195,25 +218,33 @@ function selectBanner(members, banners, ledger, requestingSiteId) {
   const memberBanners = banners.filter(b => b.siteId === selectedMember.siteId);
   const banner = memberBanners[Math.floor(Math.random() * memberBanners.length)];
 
-  // 6. Update ledger atomically (pure — returns new array)
+  // 6. Update ledger atomically (pure — returns new array):
+  //    Host earns +1, owner spends 1 (skipped if owner balance is 0)
   let newLedger = appendEntry(ledger, {
     siteId: requestingSiteId,
-    type: 'spend',
+    type:   'earn',
     amount: 1,
-    reason: 'impression_served'
+    reason: 'banner_displayed',
   });
-  newLedger = appendEntry(newLedger, {
-    siteId: selectedMember.siteId,
-    type: 'earn',
-    amount: 1,
-    reason: 'impression_received'
-  });
+  const ownerBalance = getBalance(newLedger, selectedMember.siteId);
+  if (ownerBalance > 0) {
+    newLedger = appendEntry(newLedger, {
+      siteId: selectedMember.siteId,
+      type:   'spend',
+      amount: 1,
+      reason: 'banner_shown_elsewhere',
+    });
+  }
 
   return { banner, updatedLedger: newLedger };
 }
 ```
 
-The function is pure: it takes all inputs as arguments and returns new arrays. The caller (in `src/lib/storage.js`) is responsible for persisting the updated ledger to localStorage.
+The function is pure: it takes all inputs as arguments and returns new arrays. The caller is responsible for persisting the updated ledger to localStorage.
+
+### Decision: Economics correction
+
+The original implementation had the credit flow inverted: the host was spending and the owner was earning. The correct classic 1:1 exchange model is: **you earn by displaying someone else's banner, and you spend when yours is displayed elsewhere**. This was corrected in Phase 10 (T-43). The dashboard "Haunt the Network" simulation correctly increases the user's credit balance by 25 after the fix.
 
 ---
 
@@ -357,15 +388,14 @@ Tests live in `src/core/*.test.js` and run with `node --test` (Node.js ≥ 18 bu
 |---|---|
 | Own-banner exclusion | Requester's banners never returned |
 | Single-member pool | Returns `null` banner, ledger unchanged |
-| Zero-credit member | Still has weight 1; can be selected |
-| Ledger atomicity | Both `spend` and `earn` entries appended |
+| Zero-balance fallback | When all candidates have balance 0, falls back to weight-1 pool and still selects |
+| Corrected earn/spend direction | Host earns +1 (`banner_displayed`); owner spends 1 (`banner_shown_elsewhere`) |
+| Spend skipped when owner at 0 | Only 1 ledger entry (the host earn) when owner balance is 0 |
 | Weight distribution | Run 1 000 iterations; higher-credit site selected more often (χ² test or ratio check) |
 | Returns correct banner shape | Result has `bannerId`, `imageData`, `width`, `height` |
 
 ### Running tests
 
 ```sh
-node --test src/core/
+node --test src/core/*.test.js
 ```
-
-No `package.json` required. Node's built-in test runner discovers `*.test.js` files automatically with the glob pattern.

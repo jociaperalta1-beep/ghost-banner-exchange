@@ -322,8 +322,113 @@ export async function seedIfEmpty() {
     }
   }
 
+  // ── Seed realistic history ───────────────────────────────────────────────
+  // Generate ~300 impression events and ~12 click events spread over the last
+  // 7 days between seed members (never self-impressions). Ledger entries follow
+  // the corrected credit rule: host earns +1 (banner_displayed), owner spends 1
+  // (banner_shown_elsewhere, skipped if owner balance is 0).
+
+  const events = [];
+  const now    = Date.now();
+  const DAY_MS = 86_400_000;
+
+  // Shuffle helper (Fisher-Yates)
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Collect member ids and a quick balance lookup (mutable for seeding only)
+  const balances = Object.fromEntries(members.map(m => [m.siteId, 20]));
+
+  // Helper to pick a random other member id
+  function randomOther(exceptId) {
+    const others = members.filter(m => m.siteId !== exceptId);
+    return others[Math.floor(Math.random() * others.length)];
+  }
+
+  // Distribute ~300 impressions over 7 days
+  const TOTAL_IMPRESSIONS = 300;
+  for (let i = 0; i < TOTAL_IMPRESSIONS; i++) {
+    // Random day offset within the last 7 days, random time within that day
+    const daysAgo = Math.floor(Math.random() * 7);
+    const timeInDay = Math.floor(Math.random() * DAY_MS);
+    const ts = now - daysAgo * DAY_MS - timeInDay;
+
+    // Pick a random host and a random banner owner (not the same)
+    const hostMember  = members[Math.floor(Math.random() * members.length)];
+    const ownerMember = randomOther(hostMember.siteId);
+    if (!ownerMember) continue;
+
+    const ownerBanner = banners.find(b => b.siteId === ownerMember.siteId);
+    if (!ownerBanner) continue;
+
+    // Record impression event
+    events.push({
+      eventId:      uid(),
+      bannerSiteId: ownerMember.siteId,
+      hostSiteId:   hostMember.siteId,
+      type:         'impression',
+      ts,
+    });
+
+    // Corrected ledger: host earns, owner spends (if balance > 0)
+    ledger = [...ledger, {
+      entryId: uid(),
+      siteId:  hostMember.siteId,
+      type:    'earn',
+      amount:  1,
+      reason:  'banner_displayed',
+      ts,
+    }];
+    balances[hostMember.siteId] = (balances[hostMember.siteId] ?? 0) + 1;
+
+    if ((balances[ownerMember.siteId] ?? 0) > 0) {
+      ledger = [...ledger, {
+        entryId: uid(),
+        siteId:  ownerMember.siteId,
+        type:    'spend',
+        amount:  1,
+        reason:  'banner_shown_elsewhere',
+        ts,
+      }];
+      balances[ownerMember.siteId]--;
+    }
+  }
+
+  // Distribute ~12 clicks over the last 7 days
+  const TOTAL_CLICKS = 12;
+  for (let i = 0; i < TOTAL_CLICKS; i++) {
+    const daysAgo   = Math.floor(Math.random() * 7);
+    const timeInDay = Math.floor(Math.random() * DAY_MS);
+    const ts = now - daysAgo * DAY_MS - timeInDay;
+
+    const hostMember  = members[Math.floor(Math.random() * members.length)];
+    const ownerMember = randomOther(hostMember.siteId);
+    if (!ownerMember) continue;
+
+    const ownerBanner = banners.find(b => b.siteId === ownerMember.siteId);
+    if (!ownerBanner) continue;
+
+    events.push({
+      eventId:      uid(),
+      bannerSiteId: ownerMember.siteId,
+      hostSiteId:   hostMember.siteId,
+      type:         'click',
+      ts,
+    });
+  }
+
+  // Sort events chronologically so the feed looks natural
+  events.sort((a, b) => a.ts - b.ts);
+
   writeKey(KEYS.members,       members);
   writeKey(KEYS.banners,       banners);
   writeKey(KEYS.ledger,        ledger);
+  writeKey(KEYS.events,        events);
   writeKey(KEYS.schemaVersion, SCHEMA_VERSION);
 }

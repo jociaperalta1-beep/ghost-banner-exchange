@@ -2,6 +2,7 @@
 
 import { readKey, writeKey } from '../lib/storage.js';
 import { KEYS }              from '../lib/constants.js';
+import { appendEvent }       from '../core/events.js';
 
 /**
  * Renders the Webring section into `section`.
@@ -11,12 +12,18 @@ import { KEYS }              from '../lib/constants.js';
 export function initWebring(section) {
   function render() {
     const members = readKey(KEYS.members, []).filter(m => m.active);
+    const banners = readKey(KEYS.banners, []);
     const count   = members.length;
     const cursor  = readKey(KEYS.webringSeed, 0);
     const pos     = count > 0 ? (((cursor % count) + count) % count) : 0;
 
     const alone   = count <= 1;
     const current = members[pos] ?? null;
+
+    // Find the most recent banner for the current member
+    const currentBanner = current
+      ? banners.filter(b => b.siteId === current.siteId).at(-1) ?? null
+      : null;
 
     section.innerHTML = `
       <h2 class="section-heading glow-text-orange">🕸 The Haunted Webring</h2>
@@ -33,6 +40,26 @@ export function initWebring(section) {
             Site ${pos + 1} of ${count}
             ${current ? `— <strong style="color:var(--gbe-green)">${escHtml(current.siteName)}</strong>` : ''}
           </p>
+
+          ${currentBanner ? `
+            <div style="margin:1rem 0;text-align:center;">
+              <a href="${escAttr(current.siteUrl)}" target="_blank" rel="noopener noreferrer"
+                 id="webring-banner-link"
+                 aria-label="Visit ${escHtml(current.siteName)} (opens in new tab)">
+                <img src="${currentBanner.imageData}"
+                     width="468" height="60"
+                     alt="${escHtml(current.siteName)} banner"
+                     class="banner-glow"
+                     style="max-width:100%;height:auto;border:1px solid var(--gbe-border);cursor:pointer;"
+                     id="webring-banner-img"
+                     loading="lazy"/>
+              </a>
+            </div>
+          ` : `
+            <div style="margin:1rem 0;text-align:center;">
+              <p style="font-size:14px;color:var(--gbe-muted);">👻 No banner yet</p>
+            </div>
+          `}
         `}
 
         <div class="webring-controls">
@@ -60,11 +87,28 @@ export function initWebring(section) {
       </div>
     `;
 
-    const prevBtn = section.querySelector('#webring-prev-btn');
-    const nextBtn = section.querySelector('#webring-next-btn');
+    const prevBtn    = section.querySelector('#webring-prev-btn');
+    const nextBtn    = section.querySelector('#webring-next-btn');
+    const bannerLink = section.querySelector('#webring-banner-link');
 
     prevBtn?.addEventListener('click', () => navigate(-1));
     nextBtn?.addEventListener('click', () => navigate(1));
+
+    if (bannerLink && currentBanner) {
+      bannerLink.addEventListener('click', () => {
+        // Record a click event for this banner
+        let events = readKey(KEYS.events, []);
+        const identity = readKey(KEYS.identity, null);
+        const hostSiteId = identity?.siteId ?? 'webring';
+        events = appendEvent(events, {
+          bannerSiteId: currentBanner.siteId,
+          hostSiteId,
+          type: 'click',
+        });
+        writeKey(KEYS.events, events);
+        window.dispatchEvent(new CustomEvent('gbe:stateChanged'));
+      });
+    }
   }
 
   function navigate(direction) {

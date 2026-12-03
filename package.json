@@ -1,0 +1,13 @@
+{
+  "name": "ghost-banner-exchange",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Retro web banner exchange for haunted websites. Earn impressions. Earn credits. Rise from the dead.",
+  "scripts": {
+    "test": "node --test src/core/*.test.js"
+  },
+  "keywords": ["banner-exchange", "retro", "1990s", "halloween", "kiroween"],
+  "author": "JC ADS",
+  "license": "MIT"
+}
