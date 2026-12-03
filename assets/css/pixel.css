@@ -1,7 +1,7 @@
 /* Ghost Banner Exchange — pixel font import and retro typography utilities */
 
 /* Google Fonts: Press Start 2P (headings) + VT323 (body) */
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+@import url('../fonts/fonts.css');
 
 /* ── Utility classes ────────────────────────────────────────────────────── */
 
