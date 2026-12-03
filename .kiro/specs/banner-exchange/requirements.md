@@ -11,7 +11,7 @@
 - **REQ-01.1** WHEN a user submits the registration form with a site name, URL, and at least one banner, THE SYSTEM SHALL create a `Member` record and an `Identity` record in localStorage and transition the UI to the dashboard.
 - **REQ-01.2** IF the submitted URL does not begin with `http://` or `https://`, THE SYSTEM SHALL display an inline validation error and SHALL NOT create the member record.
 - **REQ-01.3** IF a registration already exists in localStorage, THE SYSTEM SHALL skip the registration section on load and go directly to the dashboard.
-- **REQ-01.4** WHEN registration succeeds, THE SYSTEM SHALL credit the new member with 10 starter credits (append 10 `earn` ledger entries of amount 1 each, reason `"starter_bonus"`).
+- **REQ-01.4** WHEN registration succeeds, THE SYSTEM SHALL credit the new member with 10 starter credits (append ONE `earn` ledger entry of amount 10, reason `"starter_bonus"` — see T-35).
 - **REQ-01.5** THE SYSTEM SHALL display a generated `siteId` to the user after registration and include it in the embed snippet.
 
 ---

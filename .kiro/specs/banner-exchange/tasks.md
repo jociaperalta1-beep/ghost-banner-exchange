@@ -124,7 +124,7 @@ Each task references the requirement numbers it satisfies. Complete tasks in ord
 
 ## Phase 8 — Documentation and cleanup
 
-- [ ] **T-31** Write `README.md` covering all seven sections listed in `structure.md`: project description, local run instructions, GitHub Pages deploy, embed snippet, `node --test` instructions, export/import/reset, and license (MIT).  
+- [x] **T-31** Write `README.md` covering all seven sections listed in `structure.md`: project description, local run instructions, GitHub Pages deploy, embed snippet, `node --test` instructions, export/import/reset, and license (MIT).  
   _Refs: structure.md README requirements_
 
 - [x] **T-32** Final accessibility pass: verify Tab order on all sections, add missing `aria-label` attributes, check color contrast with browser DevTools, confirm CRT animations are suppressed under `prefers-reduced-motion: reduce`.  
