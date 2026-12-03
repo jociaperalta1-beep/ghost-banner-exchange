@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Run core unit tests on save",
+  "description": "Runs node --test against src/core/ whenever a file in that directory is saved, so ledger and rotation engine regressions are caught immediately.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/core/**"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A file in src/core/ was just saved. Run the unit tests with `node --test src/core/` and report the results. If any tests fail, identify the failing assertion, explain the likely cause based on the change just made, and suggest a targeted fix without refactoring passing tests or touching files outside src/core/."
+  }
+}

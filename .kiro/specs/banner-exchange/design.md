@@ -1,0 +1,340 @@
+# Ghost Banner Exchange — Design
+
+## Architecture overview
+
+Ghost Banner Exchange is a zero-dependency, single-origin static web app. There is no server, no build pipeline, and no network requests at runtime. All state lives in `localStorage`. The app is structured as a layered module graph:
+
+```
+index.html / embed.html
+        │
+        ▼
+   src/ui/*          ← DOM rendering, event wiring, canvas drawing
+        │
+        ▼
+   src/lib/*         ← localStorage adapters, ID generation, date utils, constants
+        │
+        ▼
+   src/core/*        ← Pure logic: ledger, rotation engine, event helpers, schema
+```
+
+Dependency arrows are one-way. `src/core/` has no imports outside itself and no knowledge of the browser environment — this is what makes it testable with `node --test` without a DOM shim.
+
+---
+
+## Data model
+
+All state is serialized as JSON and stored under `localStorage` keys prefixed `gbe:`. The schema version (`gbe:schemaVersion`) is read on every app load; mismatches trigger a migration chain before any other read.
+
+### Types
+
+```js
+// Identity — the current user's own registration (one per browser)
+{
+  siteId:       string,   // crypto.randomUUID() or fallback
+  siteName:     string,
+  siteUrl:      string,   // must start with https:// or http://
+  registeredAt: number    // Date.now()
+}
+
+// Member — every registered site (includes seed data)
+{
+  siteId:       string,
+  siteName:     string,
+  siteUrl:      string,
+  bannerIds:    string[], // references Banner.bannerId
+  registeredAt: number,
+  active:       boolean,
+  seed:         boolean   // true for pre-loaded demo sites
+}
+
+// Banner — a 468×60 image stored as a data-URL
+{
+  bannerId:  string,
+  siteId:    string,
+  imageData: string,  // data:image/png;base64,... or data:image/gif;base64,...
+  width:     468,     // literal, always 468
+  height:    60,      // literal, always 60
+  createdAt: number
+}
+
+// LedgerEntry — append-only credit record
+{
+  entryId: string,
+  siteId:  string,
+  type:    'earn' | 'spend',
+  amount:  number,  // always positive; sign is determined by `type`
+  reason:  string,  // e.g. 'impression_served', 'impression_received', 'starter_bonus'
+  ts:      number
+}
+
+// ImpressionEvent — click or impression log
+{
+  eventId:      string,
+  bannerSiteId: string,  // owner of the displayed banner
+  hostSiteId:   string,  // site that displayed it
+  type:         'impression' | 'click',
+  ts:           number
+}
+```
+
+### Storage keys
+
+| Key | Type | Notes |
+|---|---|---|
+| `gbe:schemaVersion` | `number` | Current: `1` |
+| `gbe:identity` | `Identity \| null` | Null until first registration |
+| `gbe:members` | `Member[]` | Includes seed members |
+| `gbe:banners` | `Banner[]` | All banners for all members |
+| `gbe:ledger` | `LedgerEntry[]` | Append-only; never mutated |
+| `gbe:events` | `ImpressionEvent[]` | Capped at 10 000 entries |
+| `gbe:webringSeed` | `number` | Webring cursor index |
+
+---
+
+## Credit ledger algorithm
+
+The ledger is an append-only list of `LedgerEntry` records. Balance is always computed by reducing the full list — never stored as a derived field, to avoid inconsistency.
+
+```js
+// src/core/ledger.js
+
+/** Returns the credit balance for a given siteId. */
+function getBalance(ledger, siteId) {
+  return ledger
+    .filter(e => e.siteId === siteId)
+    .reduce((sum, e) => e.type === 'earn' ? sum + e.amount : sum - e.amount, 0);
+}
+
+/** Appends a new entry. Returns the new ledger array (pure, no mutation). */
+function appendEntry(ledger, { siteId, type, amount, reason }) {
+  const entry = {
+    entryId: uid(),
+    siteId,
+    type,
+    amount,
+    reason,
+    ts: Date.now()
+  };
+  return [...ledger, entry];
+}
+```
+
+Balance is floored at 0 for display and weight purposes — a site cannot go negative, though the raw ledger may theoretically produce a negative sum during bulk seeding. The weight formula enforces the floor: `max(1, balance)`.
+
+---
+
+## Rotation engine algorithm
+
+```js
+// src/core/rotation.js
+
+/**
+ * Selects a banner to display for `requestingSiteId`.
+ *
+ * @param {Member[]}      members   - All active members
+ * @param {Banner[]}      banners   - All banners
+ * @param {LedgerEntry[]} ledger    - Current ledger
+ * @param {string}        requestingSiteId
+ * @returns {{ banner: Banner|null, updatedLedger: LedgerEntry[] }}
+ */
+function selectBanner(members, banners, ledger, requestingSiteId) {
+  // 1. Build candidate pool: active members with at least one banner, excluding requester
+  const candidates = members.filter(m =>
+    m.active &&
+    m.siteId !== requestingSiteId &&
+    banners.some(b => b.siteId === m.siteId)
+  );
+
+  // 2. No candidates — return null banner, ledger unchanged
+  if (candidates.length === 0) return { banner: null, updatedLedger: ledger };
+
+  // 3. Compute weights
+  const weights = candidates.map(m => Math.max(1, getBalance(ledger, m.siteId)));
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+  // 4. Weighted linear scan
+  let rand = Math.random() * totalWeight;
+  let selectedMember = candidates[candidates.length - 1]; // fallback
+  for (let i = 0; i < candidates.length; i++) {
+    rand -= weights[i];
+    if (rand <= 0) { selectedMember = candidates[i]; break; }
+  }
+
+  // 5. Pick a random banner from the selected member
+  const memberBanners = banners.filter(b => b.siteId === selectedMember.siteId);
+  const banner = memberBanners[Math.floor(Math.random() * memberBanners.length)];
+
+  // 6. Update ledger atomically (pure — returns new array)
+  let newLedger = appendEntry(ledger, {
+    siteId: requestingSiteId,
+    type: 'spend',
+    amount: 1,
+    reason: 'impression_served'
+  });
+  newLedger = appendEntry(newLedger, {
+    siteId: selectedMember.siteId,
+    type: 'earn',
+    amount: 1,
+    reason: 'impression_received'
+  });
+
+  return { banner, updatedLedger: newLedger };
+}
+```
+
+The function is pure: it takes all inputs as arguments and returns new arrays. The caller (in `src/lib/storage.js`) is responsible for persisting the updated ledger to localStorage.
+
+---
+
+## Event log management
+
+```js
+// src/core/events.js
+
+const EVENT_CAP = 10_000;
+
+/** Appends an event and enforces the FIFO cap. Pure function. */
+function appendEvent(events, event) {
+  const next = [...events, { ...event, eventId: uid(), ts: Date.now() }];
+  return next.length > EVENT_CAP ? next.slice(next.length - EVENT_CAP) : next;
+}
+```
+
+---
+
+## Schema migration
+
+`src/core/schema.js` exports a `migrate(rawData, currentVersion)` function. It runs the data through a chain of versioned migration functions:
+
+```js
+const migrations = {
+  1: (data) => data  // v1 is the baseline; no-op
+  // future: 2: (data) => { ...transform... }
+};
+
+function migrate(rawData, currentVersion) {
+  let version = rawData.schemaVersion ?? 0;
+  while (version < currentVersion) {
+    version++;
+    rawData = migrations[version]?.(rawData) ?? rawData;
+  }
+  return { ...rawData, schemaVersion: currentVersion };
+}
+```
+
+If `rawData.schemaVersion` is greater than `currentVersion` (data from a future app version), migration is skipped and a warning object is returned alongside the raw data, allowing the UI layer to decide how to surface the warning.
+
+---
+
+## Component map
+
+### `src/ui/register.js`
+Renders the registration form (`#register` section). On submit: validates URL, calls `uid()` for `siteId`, writes `gbe:identity` and adds the member to `gbe:members`, appends 10 starter bonus ledger entries, then emits a `gbe:registered` CustomEvent that the app shell listens to for navigation.
+
+### `src/ui/banner-upload.js`
+Handles `<input type="file">` for PNG/GIF/JPEG. Loads the file into an `<img>` element, checks `naturalWidth === 468 && naturalHeight === 60`, converts to data-URL, checks size, then stores the `Banner` record. Emits `gbe:bannerSaved`.
+
+### `src/ui/banner-generator.js`
+Renders a `<canvas width="468" height="60">` with a template selector and text inputs. Four built-in templates draw different Halloween scenes using the Canvas 2D API. On "Use this banner", calls `canvas.toDataURL('image/png')` inside a try/catch and stores the result. Emits `gbe:bannerSaved`.
+
+### `src/ui/snippet.js`
+Renders the embed snippet in a `<textarea readonly>` with a "Copy" button. Uses `navigator.clipboard.writeText()` with a fallback to `textarea.select()`. Shows a toast on success.
+
+### `src/ui/dashboard.js`
+Reads `gbe:events` and `gbe:ledger` from storage, computes aggregates, and renders counters and a `<canvas>` bar chart. Listens to a `gbe:stateChanged` CustomEvent to re-render reactively. The chart is drawn imperatively with Canvas 2D API; no chart library. Skips animation when `window.matchMedia('(prefers-reduced-motion: reduce)').matches`.
+
+### `src/ui/crypt.js`
+Reads `gbe:members` and `gbe:banners`, renders a card grid. Tombstone SVG for missing banners. Sorted by `registeredAt` descending.
+
+### `src/ui/webring.js`
+Reads/writes `gbe:webringSeed`. "Next" increments and wraps, "Previous" decrements and wraps, then opens the target `siteUrl` in a new tab. Disables both buttons when `members.length <= 1`.
+
+### `src/ui/rotation-widget.js`
+Used exclusively by `embed.html`. Reads `gbe:identity` for the host `siteId`, calls the rotation engine, renders the resulting banner in an `<a><img></a>` link, and records the impression event. Self-contained: imports from `src/core/` and `src/lib/` only.
+
+### `src/ui/toast.js`
+A minimal ARIA live-region toast system. `showToast(message, type)` appends a `<div role="status">` to a fixed overlay container, removes it after 3 seconds. No animation when reduced-motion is active.
+
+### `assets/seed/seed.js`
+Exports a `seedIfEmpty()` function. Checks for `gbe:members`; if absent, writes 8–10 fictional member records with canvas-generated banners and starting credit balances. All seed site URLs use the fictional `.ghost` TLD to prevent accidental real navigation.
+
+---
+
+## Navigation / routing
+
+`index.html` uses hash-based navigation. The app shell (`<script type="module">`) listens to `hashchange` and `gbe:registered` events and toggles `hidden` on the five `<section>` elements (`#register`, `#dashboard`, `#crypt`, `#webring`, `#settings`). No router library. On first load: if `gbe:identity` is null, show `#register`; otherwise show `#dashboard`.
+
+---
+
+## CSS architecture
+
+Three stylesheet files are loaded in order:
+
+1. **`main.css`** — CSS custom properties (`--gbe-*`), reset, layout (CSS Grid / Flexbox), responsive breakpoints. Single column below 640 px.
+2. **`crt.css`** — `@keyframes` for CRT scanlines (pseudo-element overlay) and glow pulse. All motion-producing rules are wrapped in `@media (prefers-reduced-motion: no-preference)`.
+3. **`pixel.css`** — `@import` for Press Start 2P from Google Fonts; utility classes `.pixel-text`, `.glow-text`, `.retro-border`.
+
+Custom property palette:
+
+```css
+--gbe-bg:        #0a0a0a;
+--gbe-surface:   #111111;
+--gbe-red:       #8b0000;
+--gbe-red-bright:#cc0000;
+--gbe-green:     #00ff41;
+--gbe-white:     #e8e8e8;
+--gbe-gray:      #555555;
+--gbe-glow:      0 0 8px #cc0000, 0 0 16px #8b0000;
+--gbe-font:      'Press Start 2P', monospace;
+```
+
+---
+
+## Error handling strategy
+
+| Scenario | Handling |
+|---|---|
+| `localStorage` read throws | `try/catch` in `src/lib/storage.js`; return default value; log to console |
+| `localStorage` quota exceeded on write | Catch `QuotaExceededError`; show toast "Storage full — export and reset to continue" |
+| Banner file wrong dimensions | Inline validation error below the upload input; upload is blocked |
+| Canvas `toDataURL()` security error | Caught in `banner-generator.js`; user-facing toast; no corrupt record written |
+| Import JSON missing `schemaVersion` | Show warning toast; abort import |
+| Import JSON from future version | Show compatibility warning toast; allow import with caveat |
+| Single-member network (no rotation candidates) | Return placeholder "coming soon" banner; no ledger change; show ghost empty-state |
+
+---
+
+## Testing strategy
+
+Tests live in `src/core/*.test.js` and run with `node --test` (Node.js ≥ 18 built-in runner). No test framework, no DOM, no additional dependencies.
+
+### `src/core/ledger.test.js` — coverage targets
+
+| Test | Scenario |
+|---|---|
+| `getBalance` empty ledger | Returns 0 |
+| `getBalance` earn-only | Returns correct sum |
+| `getBalance` earn + spend | Returns difference |
+| `getBalance` other sites ignored | Only counts matching `siteId` |
+| `appendEntry` returns new array | Does not mutate input |
+| `appendEntry` correct shape | Entry has all required fields |
+| Balance floor | Negative raw sum → treated as 0 for weight |
+
+### `src/core/rotation.test.js` — coverage targets
+
+| Test | Scenario |
+|---|---|
+| Own-banner exclusion | Requester's banners never returned |
+| Single-member pool | Returns `null` banner, ledger unchanged |
+| Zero-credit member | Still has weight 1; can be selected |
+| Ledger atomicity | Both `spend` and `earn` entries appended |
+| Weight distribution | Run 1 000 iterations; higher-credit site selected more often (χ² test or ratio check) |
+| Returns correct banner shape | Result has `bannerId`, `imageData`, `width`, `height` |
+
+### Running tests
+
+```sh
+node --test src/core/
+```
+
+No `package.json` required. Node's built-in test runner discovers `*.test.js` files automatically with the glob pattern.

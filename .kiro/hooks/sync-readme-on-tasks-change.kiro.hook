@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Remind to sync README and spec on tasks change",
+  "description": "When tasks.md is edited, reminds the developer to keep README.md and the spec files consistent with any scope or feature changes reflected in the task list.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [".kiro/specs/banner-exchange/tasks.md"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "tasks.md was just edited. Review the diff and check whether: (1) README.md needs updating to reflect any new, removed, or renamed features or files; (2) requirements.md has matching acceptance criteria for any new tasks added; (3) design.md describes the architecture or algorithms for any new components introduced. Report any gaps as a short checklist. Do not make changes automatically — list what needs to be reviewed and let the developer decide."
+  }
+}
